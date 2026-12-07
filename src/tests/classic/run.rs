@@ -2811,6 +2811,99 @@ fn test_keccak_opversion() {
 }
 
 #[test]
+fn test_sha256tree_compiles_to_native_opcode() {
+    let mut allocator = Allocator::new();
+    for dialect in ["", "(include *standard-cl-23*)"] {
+        let program = do_basic_run(&vec![
+            "run".to_string(),
+            format!("(mod (TREE) {dialect} (sha256tree TREE))"),
+        ]);
+        let assembled = assemble(&mut allocator, program.trim()).unwrap();
+        let mut stream = Stream::new(None);
+        sexp_to_stream(&mut allocator, assembled, &mut stream);
+        assert_eq!(stream.get_value().data(), &[0xff, 0x3f, 0xff, 0x02, 0x80]);
+        assert_eq!(
+            disassemble(&allocator, assembled, Some(3)),
+            "(sha256tree 2)"
+        );
+        assert_eq!(disassemble(&allocator, assembled, Some(2)), "(63 2)");
+        for (input, expected) in [
+            (
+                "(4)",
+                "0xa8d5dd63fba471ebcb1f3e8f7c1e1879b7152a6e7298a91ce119a63400ade7c5",
+            ),
+            (
+                "((1 . (2 . 3)))",
+                "0x23ac24c4601337c87a2ec79283c17938deaa51c1d86f7d00984d70c2e371aba1",
+            ),
+        ] {
+            let result = do_basic_brun(&vec![
+                "brun".to_string(),
+                program.clone(),
+                input.to_string(),
+            ]);
+            assert_eq!(result.trim(), expected);
+        }
+    }
+}
+
+#[test]
+fn test_sha256tree_execution_uses_the_operator_version() {
+    let args = |version: &str| {
+        vec![
+            "brun".to_string(),
+            "--operators-version".to_string(),
+            version.to_string(),
+            "(sha256tree 2)".to_string(),
+            "(4)".to_string(),
+        ]
+    };
+    assert_eq!(
+        do_basic_brun(&args("2")).trim(),
+        "FAIL: unimplemented operator 63"
+    );
+    assert_eq!(
+        do_basic_brun(&args("3")).trim(),
+        "0xa8d5dd63fba471ebcb1f3e8f7c1e1879b7152a6e7298a91ce119a63400ade7c5"
+    );
+}
+
+#[test]
+fn test_sha256tree_constant_folding() {
+    let result = do_basic_run(&vec![
+        "run".to_string(),
+        "(mod () (include *standard-cl-23*) (sha256tree (q . (1 . 2))))".to_string(),
+    ]);
+    assert_eq!(
+        result.trim(),
+        "(1 . 33002793052267646309058674190346523268950991104586845277120750611546215712040)"
+    );
+}
+
+#[test]
+fn test_sha256tree_include_preserves_the_existing_function() {
+    let expected = "(2 (1 2 2 (4 2 (4 5 ()))) (4 (1 2 (3 (7 5) (1 11 (1 . 2) (2 2 (4 2 (4 9 ()))) (2 2 (4 2 (4 13 ())))) (1 11 (1 . 1) 5)) 1) 1))";
+    for dialect in ["", "(include *standard-cl-23*)"] {
+        let result = do_basic_run(&vec![
+            "run".to_string(),
+            "-n".to_string(),
+            "-i".to_string(),
+            "resources/tests".to_string(),
+            format!("(mod (TREE) {dialect} (include sha256tree.clib) (sha256tree TREE))"),
+        ]);
+        let mut allocator = Allocator::new();
+        let actual = assemble(&mut allocator, result.trim()).unwrap();
+        let baseline = assemble(&mut allocator, expected).unwrap();
+        let mut to_bytes = |program| {
+            let mut stream = Stream::new(None);
+            sexp_to_stream(&mut allocator, program, &mut stream);
+            stream.get_value().data().to_vec()
+        };
+        assert_eq!(to_bytes(actual), to_bytes(baseline));
+    }
+}
+
+#[test]
 fn test_reproduce_variable_repr_bug_deinline() {
     let source_program = "(mod (A) (include *standard-cl-24*) (defun F (X Y Z)
     (assign Q X R Q (list R Y Z))) (F &rest A))";

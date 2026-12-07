@@ -13,14 +13,17 @@ use clvm_rs::reduction::{Reduction, Response};
 
 use clvm_rs::run_program::{run_program_with_pre_eval, PreEval};
 
-use crate::classic::clvm::OPERATORS_LATEST_VERSION;
+use crate::classic::clvm::{OPERATORS_LATEST_VERSION, SHA256_TREE_OPERATORS_VERSION};
 
 pub fn choose_run_flags(operators_version: usize) -> ClvmFlags {
-    if operators_version < 2 {
-        ClvmFlags::NO_UNKNOWN_OPS
-    } else {
-        ClvmFlags::NO_UNKNOWN_OPS | ClvmFlags::ENABLE_KECCAK_OPS_OUTSIDE_GUARD
+    let mut flags = ClvmFlags::NO_UNKNOWN_OPS;
+    if operators_version >= 2 {
+        flags |= ClvmFlags::ENABLE_KECCAK_OPS_OUTSIDE_GUARD;
     }
+    if operators_version >= SHA256_TREE_OPERATORS_VERSION {
+        flags |= ClvmFlags::ENABLE_SHA256_TREE;
+    }
+    flags
 }
 
 #[derive(Default)]
@@ -219,9 +222,7 @@ impl TRunProgram for DefaultProgramRunner {
             ),
             _ => run_program_with_pre_eval_dialect(
                 allocator,
-                &ChiaDialect::new(
-                    ClvmFlags::NO_UNKNOWN_OPS | ClvmFlags::ENABLE_KECCAK_OPS_OUTSIDE_GUARD,
-                ),
+                &ChiaDialect::new(choose_run_flags(operators_version)),
                 program,
                 args,
                 max_cost,

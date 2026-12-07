@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::classic::clvm::__type_compatibility__::bi_one;
+use crate::classic::clvm::SHA256_TREE_OPCODE;
 
 use crate::compiler::sexp::SExp;
 use crate::compiler::srcloc::Srcloc;
@@ -198,6 +199,10 @@ pub fn prims() -> Vec<(Vec<u8>, SExp)> {
         (
             "keccak256".as_bytes().to_vec(),
             SExp::Integer(primloc.clone(), 62_u32.to_bigint().unwrap()),
+        ),
+        (
+            "sha256tree".as_bytes().to_vec(),
+            SExp::Integer(primloc.clone(), SHA256_TREE_OPCODE.to_bigint().unwrap()),
         ),
         (
             "secp256k1_verify".as_bytes().to_vec(),
