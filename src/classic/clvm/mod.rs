@@ -14,9 +14,6 @@ pub mod syntax_error;
 /// tools' output they're expecting when it matters.
 pub const OPERATORS_LATEST_VERSION: usize = 3;
 
-pub(crate) const SHA256_TREE_OPERATORS_VERSION: usize = 3;
-pub(crate) const SHA256_TREE_OPCODE: u8 = 0x3f;
-
 struct KwAtomPair {
     v: &'static [u8],
     n: &'static str,
@@ -260,9 +257,9 @@ const KW_PAIRS: [KwAtomPair; 50] = [
         version: 2,
     },
     KwAtomPair {
-        v: &[SHA256_TREE_OPCODE],
+        v: &[0x3f],
         n: "sha256tree",
-        version: SHA256_TREE_OPERATORS_VERSION,
+        version: 3,
     },
     KwAtomPair {
         v: &[0x13, 0xd6, 0x1f, 0x00],
@@ -319,14 +316,20 @@ lazy_static! {
         }
         result
     };
-    static ref KEYWORD_FROM_ATOM_LATEST: HashMap<Vec<u8>, String> = KW_PAIRS
-        .iter()
-        .map(|pair| (pair.v.to_vec(), pair.n.to_string()))
-        .collect();
-    static ref KEYWORD_TO_ATOM_LATEST: HashMap<String, Vec<u8>> = KW_PAIRS
-        .iter()
-        .map(|pair| (pair.n.to_string(), pair.v.to_vec()))
-        .collect();
+    pub static ref KEYWORD_FROM_ATOM_3: HashMap<Vec<u8>, String> = {
+        let mut result = HashMap::new();
+        for pair in KW_PAIRS.iter().filter(|p| p.version <= 3) {
+            result.insert(pair.v.to_vec(), pair.n.to_string());
+        }
+        result
+    };
+    pub static ref KEYWORD_TO_ATOM_3: HashMap<String, Vec<u8>> = {
+        let mut result = HashMap::new();
+        for pair in KW_PAIRS.iter().filter(|p| p.version <= 3) {
+            result.insert(pair.n.to_string(), pair.v.to_vec());
+        }
+        result
+    };
 }
 
 pub fn keyword_from_atom(version: usize) -> &'static HashMap<Vec<u8>, String> {
@@ -334,7 +337,7 @@ pub fn keyword_from_atom(version: usize) -> &'static HashMap<Vec<u8>, String> {
         0 => &KEYWORD_FROM_ATOM_0,
         1 => &KEYWORD_FROM_ATOM_1,
         2 => &KEYWORD_FROM_ATOM_2,
-        _ => &KEYWORD_FROM_ATOM_LATEST,
+        _ => &KEYWORD_FROM_ATOM_3,
     }
 }
 
@@ -343,6 +346,6 @@ pub fn keyword_to_atom(version: usize) -> &'static HashMap<String, Vec<u8>> {
         0 => &KEYWORD_TO_ATOM_0,
         1 => &KEYWORD_TO_ATOM_1,
         2 => &KEYWORD_TO_ATOM_2,
-        _ => &KEYWORD_TO_ATOM_LATEST,
+        _ => &KEYWORD_TO_ATOM_3,
     }
 }

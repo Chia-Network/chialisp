@@ -14,8 +14,6 @@ use chialisp::classic::clvm::__type_compatibility__::{
 use chialisp::classic::clvm::serialize::{
     sexp_from_stream, sexp_to_stream, SimpleCreateCLVMObject,
 };
-use chialisp::classic::clvm::OPERATORS_LATEST_VERSION;
-use chialisp::classic::clvm_tools::stages::stage_0::choose_run_flags;
 use chialisp::compiler::clvm::{convert_from_clvm_rs, convert_to_clvm_rs, sha256tree};
 use chialisp::compiler::prims::{primapply, primcons, primquote};
 use chialisp::compiler::sexp::SExp;
@@ -23,6 +21,7 @@ use chialisp::compiler::srcloc::Srcloc;
 use chialisp::runtime_print::{
     run_program_with_runtime_prints, RuntimePrintKind, RuntimePrintOutput,
 };
+use clvmr::chia_dialect::ClvmFlags;
 use clvmr::error::EvalErr;
 use clvmr::Allocator;
 
@@ -685,7 +684,9 @@ impl Program {
 
         let run = run_program_with_runtime_prints(
             &mut allocator,
-            choose_run_flags(OPERATORS_LATEST_VERSION),
+            ClvmFlags::NO_UNKNOWN_OPS
+                | ClvmFlags::ENABLE_KECCAK_OPS_OUTSIDE_GUARD
+                | ClvmFlags::ENABLE_SHA256_TREE,
             prog_classic,
             arg_classic,
             0,

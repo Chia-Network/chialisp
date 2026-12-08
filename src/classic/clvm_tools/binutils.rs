@@ -6,8 +6,7 @@ use clvm_rs::allocator::{Allocator, NodePtr, SExp};
 use clvm_rs::error::EvalErr;
 
 use crate::classic::clvm::__type_compatibility__::{Bytes, BytesFromType, Record, Stream};
-use crate::classic::clvm::{keyword_from_atom, keyword_to_atom};
-use crate::classic::clvm::{OPERATORS_LATEST_VERSION, SHA256_TREE_OPERATORS_VERSION};
+use crate::classic::clvm::{keyword_from_atom, keyword_to_atom, OPERATORS_LATEST_VERSION};
 use crate::classic::clvm_tools::ir::r#type::IRRepr;
 use crate::classic::clvm_tools::ir::reader::IRReader;
 use crate::classic::clvm_tools::ir::writer::write_ir;
@@ -24,29 +23,21 @@ pub fn assemble_from_ir(
     allocator: &mut Allocator,
     ir_sexp: Rc<IRRepr>,
 ) -> Result<NodePtr, EvalErr> {
-    assemble_from_ir_with_keywords(
-        allocator,
-        ir_sexp,
-        keyword_to_atom(OPERATORS_LATEST_VERSION),
-    )
+    assemble_from_ir_with_mode(allocator, ir_sexp, false)
 }
 
 pub(super) fn assemble_from_ir_for_compile(
     allocator: &mut Allocator,
     ir_sexp: Rc<IRRepr>,
 ) -> Result<NodePtr, EvalErr> {
-    // Preserve sha256tree as a symbol so the compiler can resolve existing helpers first.
-    assemble_from_ir_with_keywords(
-        allocator,
-        ir_sexp,
-        keyword_to_atom(SHA256_TREE_OPERATORS_VERSION - 1),
-    )
+    // Keep sha256tree as a symbol so existing Chialisp helpers can shadow it.
+    assemble_from_ir_with_mode(allocator, ir_sexp, true)
 }
 
-fn assemble_from_ir_with_keywords(
+fn assemble_from_ir_with_mode(
     allocator: &mut Allocator,
     ir_sexp: Rc<IRRepr>,
-    keywords: &Record<String, Vec<u8>>,
+    compiling_source: bool,
 ) -> Result<NodePtr, EvalErr> {
     match ir_sexp.borrow() {
         IRRepr::Null => Ok(NodePtr::NIL),
@@ -56,22 +47,15 @@ fn assemble_from_ir_with_keywords(
         IRRepr::Octal(o) => allocator.new_atom(o.data()),
         IRRepr::Binary(b) => allocator.new_atom(b.data()),
         IRRepr::Symbol(s) => {
-            let mut s_real_name = s.clone();
-            if let Some(stripped) = s.strip_prefix('#') {
-                s_real_name = stripped.to_string();
-            }
-
-            match keywords.get(&s_real_name) {
-                Some(v) => allocator.new_atom(v),
-                None => {
-                    let v: Vec<u8> = s_real_name.as_bytes().to_vec();
-                    allocator.new_atom(&v)
-                }
+            let name = s.strip_prefix('#').unwrap_or(s);
+            match keyword_to_atom(OPERATORS_LATEST_VERSION).get(name) {
+                Some(v) if !compiling_source || name != "sha256tree" => allocator.new_atom(v),
+                _ => allocator.new_atom(name.as_bytes()),
             }
         }
         IRRepr::Cons(l, r) => {
-            let l = assemble_from_ir_with_keywords(allocator, l.clone(), keywords)?;
-            let r = assemble_from_ir_with_keywords(allocator, r.clone(), keywords)?;
+            let l = assemble_from_ir_with_mode(allocator, l.clone(), compiling_source)?;
+            let r = assemble_from_ir_with_mode(allocator, r.clone(), compiling_source)?;
             allocator.new_pair(l, r)
         }
     }

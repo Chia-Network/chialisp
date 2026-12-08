@@ -395,7 +395,7 @@ impl Dialect for CompilerOperatorsInternal {
             .get_operators_version()
             .unwrap_or(OPERATORS_LATEST_VERSION);
         let base_dialect = if new_operators > 0 {
-            let rc: Box<dyn Dialect> = Box::new(ChiaDialect::new(self.flags()));
+            let rc: Box<dyn Dialect> = Box::new(ChiaDialect::new(choose_run_flags(new_operators)));
             rc
         } else {
             let rc: Box<dyn Dialect> = Box::new(OriginalDialect::new(ClvmFlags::NO_UNKNOWN_OPS));
@@ -492,12 +492,10 @@ impl TRunProgram for CompilerOperatorsInternal {
         let max_cost = option.as_ref().and_then(|o| o.max_cost).unwrap_or(0);
 
         // Flags are a dialect thing now, so we ensure that they're in sync at each stack level.
-        let operators_version = option
+        let new_flags = option
             .as_ref()
-            .map(|o| o.operators_version)
-            .or_else(|| self.get_operators_version())
-            .unwrap_or(OPERATORS_LATEST_VERSION);
-        let new_flags = choose_run_flags(operators_version);
+            .map(|o| choose_run_flags(o.operators_version))
+            .unwrap_or_else(|| choose_run_flags(OPERATORS_LATEST_VERSION));
         let old_flags = *self.flags.borrow();
         self.flags.replace(new_flags);
 
