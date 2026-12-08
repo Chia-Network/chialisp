@@ -19,7 +19,9 @@ pub fn choose_run_flags(operators_version: usize) -> ClvmFlags {
     if operators_version < 2 {
         ClvmFlags::NO_UNKNOWN_OPS
     } else {
-        ClvmFlags::NO_UNKNOWN_OPS | ClvmFlags::ENABLE_KECCAK_OPS_OUTSIDE_GUARD
+        ClvmFlags::NO_UNKNOWN_OPS
+            | ClvmFlags::ENABLE_KECCAK_OPS_OUTSIDE_GUARD
+            | ClvmFlags::ENABLE_SHA256_TREE
     }
 }
 
@@ -220,7 +222,9 @@ impl TRunProgram for DefaultProgramRunner {
             _ => run_program_with_pre_eval_dialect(
                 allocator,
                 &ChiaDialect::new(
-                    ClvmFlags::NO_UNKNOWN_OPS | ClvmFlags::ENABLE_KECCAK_OPS_OUTSIDE_GUARD,
+                    ClvmFlags::NO_UNKNOWN_OPS
+                        | ClvmFlags::ENABLE_KECCAK_OPS_OUTSIDE_GUARD
+                        | ClvmFlags::ENABLE_SHA256_TREE,
                 ),
                 program,
                 args,
