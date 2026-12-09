@@ -16,6 +16,7 @@ use std::rc::Rc;
 use clvmr::allocator::Allocator;
 
 use crate::classic::clvm::__type_compatibility__::{bi_one, bi_zero, Stream};
+use crate::classic::clvm::keyword_to_atom;
 use crate::classic::clvm::serialize::sexp_to_stream;
 use crate::classic::clvm_tools::binutils::{assemble, disassemble};
 use crate::classic::clvm_tools::cmds::{cldb, launch_tool, ToolRunStatus};
@@ -2869,6 +2870,35 @@ fn test_sha256tree_include_preserves_the_existing_function() {
         result.trim(),
         "(2 (1 2 2 (4 2 (4 5 ()))) (4 (1 2 (3 (7 5) (1 11 (1 . 2) (2 2 (4 2 (4 9 ()))) (2 2 (4 2 (4 13 ())))) (1 11 (1 . 1) 5)) 1) 1))"
     );
+}
+
+#[test]
+fn test_secp384r1_and_secp521r1_compilation() {
+    for (op, opcode) in [
+        ("secp384r1_verify", [0x89, 0x54, 0x3f, 0x01]),
+        ("secp521r1_verify", [0x89, 0x54, 0x3f, 0x00]),
+    ] {
+        let mut allocator = Allocator::new();
+        let mut operator_atom = |program: &str| {
+            let assembled = assemble(&mut allocator, program).unwrap();
+            let clvmr::SExp::Pair(operator, _) = allocator.sexp(assembled) else {
+                panic!("expected a pair: {program}");
+            };
+            allocator.atom(operator).as_ref().to_vec()
+        };
+
+        for dialect in ["", "(include *standard-cl-23*)"] {
+            let program = do_basic_run(&vec![
+                "run".to_string(),
+                format!("(mod (PUBKEY MSG SIG) {dialect} ({op} PUBKEY MSG SIG))"),
+            ]);
+            assert_eq!(operator_atom(program.trim()), opcode, "{program}");
+        }
+        assert_eq!(operator_atom(&format!("({op} 2 5 11)")), opcode);
+
+        assert_eq!(keyword_to_atom(4).get(op), Some(&opcode.to_vec()));
+        assert_eq!(keyword_to_atom(3).get(op), None);
+    }
 }
 
 #[test]

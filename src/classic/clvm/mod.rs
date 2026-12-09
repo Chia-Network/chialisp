@@ -12,7 +12,7 @@ pub mod syntax_error;
 /// each time a new set of operators is included in the primitive set in clvm.
 /// We keep track of what was added when so users can specify what version of the
 /// tools' output they're expecting when it matters.
-pub const OPERATORS_LATEST_VERSION: usize = 3;
+pub const OPERATORS_LATEST_VERSION: usize = 4;
 
 struct KwAtomPair {
     v: &'static [u8],
@@ -20,7 +20,7 @@ struct KwAtomPair {
     version: usize,
 }
 
-const KW_PAIRS: [KwAtomPair; 50] = [
+const KW_PAIRS: [KwAtomPair; 52] = [
     KwAtomPair {
         v: &[0x01],
         n: "q",
@@ -271,6 +271,16 @@ const KW_PAIRS: [KwAtomPair; 50] = [
         n: "secp256r1_verify",
         version: 1,
     },
+    KwAtomPair {
+        v: &[0x89, 0x54, 0x3f, 0x01],
+        n: "secp384r1_verify",
+        version: 4,
+    },
+    KwAtomPair {
+        v: &[0x89, 0x54, 0x3f, 0x00],
+        n: "secp521r1_verify",
+        version: 4,
+    },
 ];
 
 lazy_static! {
@@ -330,6 +340,20 @@ lazy_static! {
         }
         result
     };
+    pub static ref KEYWORD_FROM_ATOM_4: HashMap<Vec<u8>, String> = {
+        let mut result = HashMap::new();
+        for pair in KW_PAIRS.iter().filter(|p| p.version <= 4) {
+            result.insert(pair.v.to_vec(), pair.n.to_string());
+        }
+        result
+    };
+    pub static ref KEYWORD_TO_ATOM_4: HashMap<String, Vec<u8>> = {
+        let mut result = HashMap::new();
+        for pair in KW_PAIRS.iter().filter(|p| p.version <= 4) {
+            result.insert(pair.n.to_string(), pair.v.to_vec());
+        }
+        result
+    };
 }
 
 pub fn keyword_from_atom(version: usize) -> &'static HashMap<Vec<u8>, String> {
@@ -337,7 +361,8 @@ pub fn keyword_from_atom(version: usize) -> &'static HashMap<Vec<u8>, String> {
         0 => &KEYWORD_FROM_ATOM_0,
         1 => &KEYWORD_FROM_ATOM_1,
         2 => &KEYWORD_FROM_ATOM_2,
-        _ => &KEYWORD_FROM_ATOM_3,
+        3 => &KEYWORD_FROM_ATOM_3,
+        _ => &KEYWORD_FROM_ATOM_4,
     }
 }
 
@@ -346,6 +371,7 @@ pub fn keyword_to_atom(version: usize) -> &'static HashMap<String, Vec<u8>> {
         0 => &KEYWORD_TO_ATOM_0,
         1 => &KEYWORD_TO_ATOM_1,
         2 => &KEYWORD_TO_ATOM_2,
-        _ => &KEYWORD_TO_ATOM_3,
+        3 => &KEYWORD_TO_ATOM_3,
+        _ => &KEYWORD_TO_ATOM_4,
     }
 }
