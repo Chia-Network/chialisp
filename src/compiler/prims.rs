@@ -6,6 +6,7 @@ use crate::classic::clvm::__type_compatibility__::bi_one;
 
 use crate::compiler::sexp::SExp;
 use crate::compiler::srcloc::Srcloc;
+use crate::util::number_from_u8;
 
 /// The primitives in clvm that are known about.
 pub fn prims() -> Vec<(Vec<u8>, SExp)> {
@@ -209,7 +210,16 @@ pub fn prims() -> Vec<(Vec<u8>, SExp)> {
         ),
         (
             "secp256r1_verify".as_bytes().to_vec(),
-            SExp::Integer(primloc, 0x1c3a8f00.to_bigint().unwrap()),
+            SExp::Integer(primloc.clone(), 0x1c3a8f00.to_bigint().unwrap()),
+        ),
+        (
+            "secp384r1_verify".as_bytes().to_vec(),
+            // The high bit is set, so build the integer from the exact four opcode bytes.
+            SExp::Integer(primloc.clone(), number_from_u8(&[0x89, 0x54, 0x3f, 0x01])),
+        ),
+        (
+            "secp521r1_verify".as_bytes().to_vec(),
+            SExp::Integer(primloc, number_from_u8(&[0x89, 0x54, 0x3f, 0x00])),
         ),
     ]
 }
