@@ -25,13 +25,13 @@ jobs:
         fetch-depth: 0
 
     - name: Set up rust tools
-      uses: actions-rs/toolchain@v1
+      uses: dtolnay/rust-toolchain@stable
       with:
         toolchain: stable
         components: rustfmt, clippy
 
     - name: Set up rust (stable)
-      uses: actions-rs/toolchain@v1
+      uses: dtolnay/rust-toolchain@stable
       with:
         toolchain: stable
         components: rustfmt, clippy
@@ -53,7 +53,7 @@ jobs:
         python -m pip install --upgrade pip maturin==1.10.2
 
     - name: Set up rust
-      uses: actions-rs/toolchain@v1
+      uses: dtolnay/rust-toolchain@stable
       with:
         toolchain: stable
 
@@ -85,14 +85,14 @@ jobs:
         python -m pip install ./clvm
 
         echo "installing clvm_rs via pip"
-        pip install clvm_rs
+        pip install clvm_rs==0.22.0
 
         echo "installing clvm_tools for clvm tests"
         # clvm tools is required to run the tests is clvm
         python -m pip install clvm_tools
 
         # Install chialisp pkg as "clvm_tools_rs" for older test framework
-        pip install -e ./tmp
+        pip install --find-links target/wheels/ -e ./tmp
 
 
     - name: Run game referee test
