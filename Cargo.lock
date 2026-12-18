@@ -209,9 +209,9 @@ dependencies = [
 
 [[package]]
 name = "clvmr"
-version = "0.22.0"
+version = "0.23.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "55aedaca2151e62383eb9dfd88e4be0ee1c1ceece5275987e6ff991fb514377c"
+checksum = "55b3ed9fe2a039bd254631b793b9c815c9e47313e51aa77f015c767b58b516b0"
 dependencies = [
  "bitflags",
  "bitvec",
