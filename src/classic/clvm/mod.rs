@@ -12,7 +12,7 @@ pub mod syntax_error;
 /// each time a new set of operators is included in the primitive set in clvm.
 /// We keep track of what was added when so users can specify what version of the
 /// tools' output they're expecting when it matters.
-pub const OPERATORS_LATEST_VERSION: usize = 2;
+pub const OPERATORS_LATEST_VERSION: usize = 3;
 
 struct KwAtomPair {
     v: &'static [u8],
@@ -20,7 +20,7 @@ struct KwAtomPair {
     version: usize,
 }
 
-const KW_PAIRS: [KwAtomPair; 49] = [
+const KW_PAIRS: [KwAtomPair; 50] = [
     KwAtomPair {
         v: &[0x01],
         n: "q",
@@ -257,6 +257,11 @@ const KW_PAIRS: [KwAtomPair; 49] = [
         version: 2,
     },
     KwAtomPair {
+        v: &[0x3f],
+        n: "sha256tree",
+        version: 3,
+    },
+    KwAtomPair {
         v: &[0x13, 0xd6, 0x1f, 0x00],
         n: "secp256k1_verify",
         version: 1,
@@ -311,13 +316,28 @@ lazy_static! {
         }
         result
     };
+    pub static ref KEYWORD_FROM_ATOM_3: HashMap<Vec<u8>, String> = {
+        let mut result = HashMap::new();
+        for pair in KW_PAIRS.iter().filter(|p| p.version <= 3) {
+            result.insert(pair.v.to_vec(), pair.n.to_string());
+        }
+        result
+    };
+    pub static ref KEYWORD_TO_ATOM_3: HashMap<String, Vec<u8>> = {
+        let mut result = HashMap::new();
+        for pair in KW_PAIRS.iter().filter(|p| p.version <= 3) {
+            result.insert(pair.n.to_string(), pair.v.to_vec());
+        }
+        result
+    };
 }
 
 pub fn keyword_from_atom(version: usize) -> &'static HashMap<Vec<u8>, String> {
     match version {
         0 => &KEYWORD_FROM_ATOM_0,
         1 => &KEYWORD_FROM_ATOM_1,
-        _ => &KEYWORD_FROM_ATOM_2,
+        2 => &KEYWORD_FROM_ATOM_2,
+        _ => &KEYWORD_FROM_ATOM_3,
     }
 }
 
@@ -325,6 +345,7 @@ pub fn keyword_to_atom(version: usize) -> &'static HashMap<String, Vec<u8>> {
     match version {
         0 => &KEYWORD_TO_ATOM_0,
         1 => &KEYWORD_TO_ATOM_1,
-        _ => &KEYWORD_TO_ATOM_2,
+        2 => &KEYWORD_TO_ATOM_2,
+        _ => &KEYWORD_TO_ATOM_3,
     }
 }

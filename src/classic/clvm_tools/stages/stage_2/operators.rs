@@ -17,7 +17,7 @@ use crate::classic::clvm::OPERATORS_LATEST_VERSION;
 
 use crate::classic::clvm::sexp::proper_list;
 
-use crate::classic::clvm_tools::binutils::assemble_from_ir;
+use crate::classic::clvm_tools::binutils::assemble_from_ir_for_compile;
 use crate::classic::clvm_tools::ir::reader::read_ir;
 use crate::classic::clvm_tools::sha256tree::TreeHash;
 use crate::classic::clvm_tools::stages::stage_0::{
@@ -219,7 +219,8 @@ impl CompilerOperatorsInternal {
             read_ir(content, self.language_flags)
                 .map_err(|e| EvalErr::InternalError(NodePtr::NIL, e.to_string()))
                 .and_then(|ir| {
-                    assemble_from_ir(allocator, Rc::new(ir)).map(|ir_sexp| Reduction(1, ir_sexp))
+                    assemble_from_ir_for_compile(allocator, Rc::new(ir))
+                        .map(|ir_sexp| Reduction(1, ir_sexp))
                 })
         };
 
@@ -394,7 +395,7 @@ impl Dialect for CompilerOperatorsInternal {
             .get_operators_version()
             .unwrap_or(OPERATORS_LATEST_VERSION);
         let base_dialect = if new_operators > 0 {
-            let rc: Box<dyn Dialect> = Box::new(ChiaDialect::new(ClvmFlags::NO_UNKNOWN_OPS));
+            let rc: Box<dyn Dialect> = Box::new(ChiaDialect::new(choose_run_flags(new_operators)));
             rc
         } else {
             let rc: Box<dyn Dialect> = Box::new(OriginalDialect::new(ClvmFlags::NO_UNKNOWN_OPS));
@@ -494,7 +495,7 @@ impl TRunProgram for CompilerOperatorsInternal {
         let new_flags = option
             .as_ref()
             .map(|o| choose_run_flags(o.operators_version))
-            .unwrap_or(ClvmFlags::NO_UNKNOWN_OPS | ClvmFlags::ENABLE_KECCAK_OPS_OUTSIDE_GUARD);
+            .unwrap_or_else(|| choose_run_flags(OPERATORS_LATEST_VERSION));
         let old_flags = *self.flags.borrow();
         self.flags.replace(new_flags);
 

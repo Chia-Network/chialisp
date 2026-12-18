@@ -7,8 +7,7 @@ use clvm_rs::reduction::{Reduction, Response};
 
 use crate::classic::clvm::__type_compatibility__::{Bytes, BytesFromType};
 use crate::classic::clvm::sexp::{enlist, first, map_m, non_nil, proper_list, rest};
-use crate::classic::clvm::OPERATORS_LATEST_VERSION;
-use crate::classic::clvm::{keyword_from_atom, keyword_to_atom};
+use crate::classic::clvm::{keyword_from_atom, keyword_to_atom, OPERATORS_LATEST_VERSION};
 
 use crate::classic::clvm_tools::binutils::{assemble, disassemble};
 use crate::classic::clvm_tools::node_path::NodePath;
@@ -28,6 +27,8 @@ lazy_static! {
         for key in keyword_from_atom(OPERATORS_LATEST_VERSION).keys() {
             result.insert(key.to_vec());
         }
+        // The classic source reader preserves this name for normal symbol lookup.
+        result.remove(b"sha256tree".as_slice());
         // added by optimize
         result.insert("com".as_bytes().to_vec());
         result.insert("opt".as_bytes().to_vec());
@@ -578,6 +579,10 @@ fn compile_application(
                             },
                             None => { error_result }
                         }
+                    },
+                    None if opbuf == b"sha256tree" => {
+                        compiled_args[0] = allocator.new_atom(&[0x3f])?;
+                        enlist(allocator, &compiled_args)
                     },
                     None => { error_result }
                 })
