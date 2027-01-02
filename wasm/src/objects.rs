@@ -684,7 +684,9 @@ impl Program {
 
         let run = run_program_with_runtime_prints(
             &mut allocator,
-            ClvmFlags::NO_UNKNOWN_OPS | ClvmFlags::ENABLE_KECCAK_OPS_OUTSIDE_GUARD,
+            ClvmFlags::NO_UNKNOWN_OPS
+                | ClvmFlags::ENABLE_KECCAK_OPS_OUTSIDE_GUARD
+                | ClvmFlags::ENABLE_SHA256_TREE,
             prog_classic,
             arg_classic,
             0,

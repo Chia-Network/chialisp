@@ -7,7 +7,7 @@ use crate::classic::clvm::__type_compatibility__::{Bytes, Stream, UnvalidatedByt
 use crate::classic::clvm::serialize::{sexp_from_stream, SimpleCreateCLVMObject};
 use crate::classic::platform::argparse::ArgumentValue;
 
-use crate::classic::clvm_tools::binutils::assemble_from_ir;
+use crate::classic::clvm_tools::binutils::{assemble_from_ir, assemble_from_ir_for_compile};
 use crate::classic::clvm_tools::clvmc::compiler_opts_for_dialect;
 use crate::classic::clvm_tools::ir::r#type::NEW_BIT_CONSTANTS;
 use crate::classic::clvm_tools::ir::reader::read_ir;
@@ -103,14 +103,19 @@ pub fn parse_tool_input_sexp(
                 return Err(format!("missing argument {argument}"));
             };
 
+            let assemble = match parsed_args.get("stage") {
+                Some(ArgumentValue::ArgInt(stage)) if argument == "path_or_code" && *stage != 0 => {
+                    assemble_from_ir_for_compile
+                }
+                _ => assemble_from_ir,
+            };
             read_ir(&use_sexp_text, language_flags)
                 .map_err(|e| format!("{e:?}"))
                 .and_then(|v| {
                     Ok(ParsedInputPathOrCode {
                         path,
                         content: use_sexp_text,
-                        parsed: assemble_from_ir(allocator, Rc::new(v))
-                            .map_err(|e| format!("{e:?}"))?,
+                        parsed: assemble(allocator, Rc::new(v)).map_err(|e| format!("{e:?}"))?,
                     })
                 })
         }
